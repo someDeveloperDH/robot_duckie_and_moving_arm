@@ -1,0 +1,79 @@
+# Duckiebot과 SO-101의 자동 적재 시뮬레이션
+
+Isaac Sim에서 Duckiebot이 전방 카메라 영상으로 검은 라인을 따라 빨간 정지선에 멈춥니다. Mission manager가 도착을 받아 SO-101의 경로점 동작을 시작합니다. 그리퍼가 큐브를 이동해 적재함에 내려놓고 완료 신호를 보내면 LED가 파란색으로 바뀝니다.
+
+## Windows에서 실행하기
+
+프로젝트 폴더를 PowerShell에서 열고 실행합니다. 기본 설치 경로는 `C:\isaacsim`입니다. Isaac Sim 5.1.0의 내장 ROS 2 Humble과 Fast DDS를 사용하며 기본 도메인은 31입니다. 실행기는 이 프로세스에 D3D12와 로컬 UDP를 설정하고 런타임 캐시를 `%TEMP%\Duckiebot-IsaacSim-510`에 저장합니다.
+
+```powershell
+.\run.cmd view
+.\run.cmd view --wrist-view
+.\run.cmd mission --gui
+.\run.cmd drive --gui --wait-for-play
+.\run.cmd mission --start A-02
+.\run.cmd drive --start A-04 --seconds 5
+.\run.cmd arm --seconds 16
+```
+
+`view`는 두 로봇을 위에서 내려다보는 창을 열고 ▶를 기다립니다. ▶를 누르면 Duckiebot이 주행하고, 도킹 후에도 창에서 장면을 볼 수 있습니다. 새 주행을 시작하려면 `view`를 다시 실행합니다. `mission`은 통합 실행, `drive`는 주행·도킹 단독, `arm`은 Duckiebot을 도킹 기준 위치에 둔 팔 단독 실행입니다. `manual`은 영상 제어기와 자동 적재를 끄고 ROS 2 수동 명령을 받습니다. USD를 직접 열어 둘러볼 수도 있습니다. 자동 제어는 `run.cmd`에서 시작합니다. `run.cmd build`는 프로젝트의 USD를 다시 생성합니다.
+
+`--wrist-view`는 SO-101의 `WristCamera` 시점을 선택합니다. 움직이는 동안 보려면 `run.cmd arm --gui --wrist-view`를 사용합니다. 손목 카메라는 고정 그리퍼의 보라색 브래킷에 달려 집게 끝 앞의 작업 공간을 향합니다. 적재 제어는 기존 경로점을 사용합니다.
+
+`--wait-for-play`는 `drive --gui` 등 실행 모드에서도 ▶를 기다리게 합니다. 자동 카메라 모드는 우선 Isaac Sim 카메라 RGB를 기다립니다. 1초의 시뮬레이션 시간이 지나도 프레임이 없으면 같은 전방 카메라 위치와 렌즈로 USD 바닥·주행선·정지선을 렌더링한 보조 RGB 영상을 사용합니다. 주행 노드는 두 소스 모두 같은 `/duckie/camera/image_raw` 토픽으로 받습니다. `--camera-source isaac`은 기본 카메라만, `--camera-source software`는 보조 렌더링만 사용합니다. 보조 영상은 바닥 표식 검사에 필요한 면을 렌더링합니다.
+
+```powershell
+# 첫 번째 PowerShell
+.\run.cmd manual --gui --seconds 90
+
+# 같은 폴더의 두 번째 PowerShell
+.\run.cmd client topics
+.\run.cmd client camera
+.\run.cmd client joints
+.\run.cmd client led red
+.\run.cmd client led green
+.\run.cmd client led blue
+.\run.cmd client wheel left 3 1
+.\run.cmd client wheel right 3 1
+.\run.cmd client speed 0.15 0 1
+.\run.cmd client speed 0 0.7 1
+.\run.cmd client speed 0 0 1
+```
+
+## ROS 2 인터페이스
+
+| 이름 | 타입 | 발행·요청 | 구독·처리 |
+|---|---|---|---|
+| `/duckie/camera/image_raw` | `sensor_msgs/msg/Image` | Isaac Sim Duckiebot 노드 | 영상 제어 노드, 320×180 RGB8 |
+| `/duckie/cmd_vel` | `geometry_msgs/msg/Twist` | 영상 제어 노드 또는 수동 도구 | Duckiebot 노드, m/s·rad/s |
+| `/duckie/wheel_left_cmd`, `/duckie/wheel_right_cmd` | `std_msgs/msg/Float32` | 수동 도구 | Duckiebot 노드, 각각 rad/s |
+| `/duckie_led_control` | `rcl_interfaces/srv/SetParameters` | Mission manager, 수동 도구 | Duckiebot 노드, 문자열 `color` |
+| `/mission/arrived` | `std_msgs/msg/String` | 영상 제어 노드 | Mission manager, 실행 ID |
+| `/mission/start_loading` | `std_msgs/msg/String` | Mission manager | 경로점 노드, 실행 ID |
+| `/so101/joint_command` | `sensor_msgs/msg/JointState` | 경로점 노드 | SO-101 노드, 관절명과 각도 rad |
+| `/so101/joint_states` | `sensor_msgs/msg/JointState` | SO-101 노드 | 관측 도구, 각도 rad 및 속도 rad/s |
+| `/mission/loaded`, `/mission/failed` | `std_msgs/msg/String` | 경로점 노드 | Mission manager, 실행 ID |
+
+Isaac Sim의 물리 및 렌더링 출력은 내장 ROS 2 Bridge를 로드한 프로세스에서 `rclpy`로 DDS에 연결합니다. 각 역할은 별도 ROS 2 노드입니다. Mission manager는 도착 ID를 한 번 저장한 뒤 일치하는 완료 신호만 처리합니다. 실패 시 빨간 LED로 돌아가며, 다음 실행에서 장면과 제어 상태를 새로 초기화합니다.
+
+## 모델과 제어
+
+- Duckiebot은 USD 기본 도형으로 만든 자체 모델입니다. 반경 0.034 m, 윤거 0.134 m이고, 좌우 바퀴 목표 속도는 `(v ∓ Lω/2) / r`입니다. 최대 각속도는 12 rad/s입니다. 0.25초 동안 명령이 없으면 목표 속도를 0으로 내립니다. 0.49 kg 차체와 각 0.052 kg 바퀴에 마찰과 회전 구동 설정을 적용했습니다. 앞쪽에는 마찰을 낮춘 구형 받침을 뒀습니다.
+- 전방 카메라를 아래로 38° 기울였습니다. 검은 라인은 폭 3.8 cm, 중심선을 따라 약 2.25 m입니다. 왼쪽 아래 출발점에서 빨간 정지선까지는 약 2.06 m입니다. 곡선은 도킹 구역 직전에 수평으로 이어집니다. `controller.py`는 아래쪽 관심영역에서 어두운 픽셀의 중앙값으로 조향합니다. 좌회전은 양수 각속도, 우회전은 음수 각속도입니다. 빨간 띠가 75행에 닿으면 감속하고 148행부터 정지합니다. 라인을 놓치면 전진 속도를 0으로 내립니다. Ground truth는 CSV와 도킹 오차 판정에 사용합니다.
+- SO-101은 TheRobotStudio의 `so101_new_calib.urdf`와 공식 메시를 가져왔습니다. `waypoints.json`에 관절 순서와 제한, 시작·접근·파지·상승·이송·하강·해제·후퇴의 고정 경로점이 있습니다. 각 구간을 3차 보간합니다. 큐브는 동적 강체이며, 두 손가락의 접촉 패드와 마찰력으로 잡는 구성입니다.
+- 도킹 기준은 월드 좌표 `(2.92, 0) m`, yaw 0°입니다. 빨간 정지선은 `x=3.15 m`, 큐브 받침대는 그 오른쪽, SO-101은 도킹 구역 아래쪽에 배치했습니다. 독립 시험 범위는 종방향 ±45 mm, 횡방향 ±35 mm, yaw ±6°입니다. 통합 시험은 여기에 큐브가 적재함 안에서 정지했는지도 판정합니다. 적재함 중심은 차축 뒤 40 mm입니다.
+
+| 시험 ID | 시작 위치·방향 | 기대 동작 |
+|---|---|---|
+| A-01 | (1.20, −0.460) m, 37.5° | 곡선·직선 주행 후 정지선 도킹 |
+| A-02 | (1.25, −0.404) m, 31.3° | 센터로 복귀하고 도킹 |
+| A-03 | (1.32, −0.392) m, 40.6° | 센터로 복귀하고 도킹 |
+| A-04 | (1.20, 0.000) m, 37.5° | 라인 미검출로 전진 없이 정지 |
+
+실행별 `results` 하위 폴더에 상태 전이, 도킹 오차, 시간, 영상 수신 수, 바퀴·관절·큐브 위치를 저장합니다. `--output`으로 실행 결과의 새 폴더를 지정할 수 있습니다.
+
+## 출처
+
+- [TheRobotStudio 공식 SO-101 시뮬레이션 모델](https://github.com/TheRobotStudio/SO-ARM100/tree/main/Simulation/SO101). `so101/`에 URDF, STL, 라이선스를 함께 저장했습니다.
+- [Isaac Sim 5.1 Python 실행 환경](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/python_scripting/manual_standalone_python.html)
+- [Isaac Sim 5.1 URDF importer](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/importer_exporter/import_urdf.html)

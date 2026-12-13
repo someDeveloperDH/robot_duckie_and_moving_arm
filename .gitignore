@@ -1,0 +1,44 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# ===== 실행 결과물 (용량이 크고 매번 바뀜) =====
+results/
+
+# ===== Isaac Sim / Omniverse 부산물 =====
+*.log
+*.usd.autosave
+*.usda.autosave
+*.usd~
+*.thumbs/
+.thumbs/
+_build/
+_compiler/
+_isaac_sim/
+kit-cache/
+ov-cache/
+
+# ===== VS Code =====
+.vscode/
+
+# ===== OS 파일 =====
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ===== 비밀 정보 / 환경 설정 =====
+.env
+*.key
+*.pem
+
+# ===== 임시 파일 =====
+*.tmp
+*.bak
+*.swp
