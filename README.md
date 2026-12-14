@@ -2,7 +2,7 @@
 
 Isaac Sim에서 Duckiebot이 전방 카메라 영상으로 검은 라인을 따라 빨간 정지선에 멈추면, Mission manager가 LED를 초록색으로 켜고 SO-101 적재를 시작합니다. 적재가 끝나면 파란색, 실패하면 빨간색으로 바뀝니다. 실물 SO-101은 ACT 모방학습으로 큐브를 상자에 옮깁니다.
 
-**시연 영상 (1분):** https://drive.google.com/file/d/1BQJ7NvcuXIHvFmHy1ahudaI0PLJFS2y7/view
+**시연 영상 (1분):** https://drive.google.com/file/d/1nclOdmq8drQUWlHTq85VTK9WRXXiXcAu/view?usp=sharing
 
 ### 보고서와 문서
 
