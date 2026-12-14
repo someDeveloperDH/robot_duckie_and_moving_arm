@@ -1,6 +1,57 @@
 # Duckiebot과 SO-101의 자동 적재 시뮬레이션
 
-Isaac Sim에서 Duckiebot이 전방 카메라 영상으로 검은 라인을 따라 빨간 정지선에 멈춥니다. Mission manager가 도착을 받아 SO-101의 경로점 동작을 시작합니다. 그리퍼가 큐브를 이동해 적재함에 내려놓고 완료 신호를 보내면 LED가 파란색으로 바뀝니다.
+저장소 `robot_duckie_and_moving_arm`
+
+Isaac Sim에서 Duckiebot이 전방 카메라 영상으로 검은 라인을 따라 빨간 정지선에 멈춥니다. Mission manager가 도착을 받아 LED를 초록색으로 켜고 SO-101 적재를 시작합니다. 자동 실행에서는 적재 성공이나 실패 후에도 초록색을 유지하며, 적재 결과는 실행 로그에 기록합니다.
+
+## 보고서와 문서
+
+| 찾는 자료 | 문서 |
+|---|---|
+| 기말 프로젝트 보고서 | 별도 제출 문서 `Robotics_Evaluation/REPORT.md` |
+| ACT 데이터 준비·학습 | [ACT 학습 가이드](docs/act/ACT_TRAINING.md) |
+| Isaac Sim에서 ACT 모델 사용 | [ACT 모델 실행 가이드](docs/act/ACT_MODELS.md) |
+| 시뮬레이터 초기 검증 | [로컬 구성과 주행 결과](docs/experiments/RESULTS.md) |
+| ACT 주행·도킹·적재 및 제어 비교 | [통합 시험](docs/experiments/ACT_INTEGRATED_TRIALS.md) · [제어 간격 비교](docs/experiments/ACT_CONTROL_TRIALS.md) |
+
+## 주요 파일과 폴더
+
+| 위치 | 내용 |
+|---|---|
+| `run.cmd` | Isaac Sim 실행 |
+| `train-act.cmd`, `training.yaml` | ACT 실행 명령과 데이터셋·초기 모델 선택 |
+| `act_train/` | 학습 스크립트와 새 학습 결과(`runs/`) |
+| `datasets/`, `models/act/` | 시연 데이터와 시뮬레이터에서 선택할 ACT 체크포인트 |
+| `results/` | 실행별 결과 요약, 로그, 카메라 영상 |
+| `so101/` | SO-101 URDF 및 메시 |
+
+## ACT 재현용 데이터와 모델 받기
+
+[실물 시연 데이터셋](https://huggingface.co/datasets/kiliky/so101-demo-data)과 [최종 ACT 체크포인트](https://huggingface.co/kiliky/so101-act-final)는 공개되어 있습니다. `uv`를 설치한 뒤 이 프로젝트 폴더에서 PowerShell을 열고 실행합니다. Hugging Face 로그인 없이 다운로드할 수 있습니다.
+
+```powershell
+uv run --no-project --python 3.13 --with "huggingface_hub==2.7.0" python .\act_train\fetch_hub.py
+.\train-act.cmd --config .\act-hub.yaml --prepare-only
+.\run.cmd view --act-model data3_10_act_ft_data2_10_act_ft_data1_10_act-020000
+```
+
+다운로드 스크립트는 업로드 당시 커밋을 기준으로 세 압축본을 `datasets/`에, 체크포인트 전체를 `models/act/`에 저장합니다. 동일한 로컬 파일은 재사용하며, 내용이 다른 파일이 있으면 중단합니다. `--prepare-only`는 필요한 압축을 풀고 데이터 형식을 검증한 뒤 `datasets/hub_demo_all`에 40개 기록 에피소드(14,911프레임)를 병합합니다. Isaac Sim 창에서 **Play**를 누르면 다운로드한 모델로 실행합니다.
+
+병합 데이터로 최종 모델을 **추가 학습**하려면 아래 명령을 사용합니다. 새 학습 결과는 별도 실행 폴더에 저장됩니다.
+
+```powershell
+.\train-act.cmd --config .\act-hub.yaml --steps 20000 --model-name so101-act-hub-finetune
+```
+
+## AI 도구 활용
+
+**사용 모델** GPT-6.2 Sol Medium
+
+- 코드 점검
+- 데이터 평가
+- 평가 데이터 분석 및 활용
+- 일정 계획
+- 문서 작성 보조
 
 ## Windows에서 실행하기
 

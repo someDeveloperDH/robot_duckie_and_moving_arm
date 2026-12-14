@@ -1,0 +1,5 @@
+dataset_dir: datasets
+act:
+  dataset: [data1_10, data2_20, data3_10]
+  name: hub_demo_all
+  init_from: models/act/data3_10_act_ft_data2_10_act_ft_data1_10_act-020000

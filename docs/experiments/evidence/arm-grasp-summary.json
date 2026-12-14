@@ -1,0 +1,117 @@
+{
+  "mode": "arm",
+  "test_id": "A-01",
+  "initial_xy_yaw": [
+    2.92,
+    0.0,
+    0.0
+  ],
+  "status": "failed",
+  "rgb_frames": 0,
+  "camera_source": null,
+  "received_vision_frames": null,
+  "dock_error_m_m_deg": null,
+  "dock_limits_m_m_deg": [
+    0.045,
+    0.035,
+    6.0
+  ],
+  "dock_within_limits": false,
+  "max_track_center_error_m": 0.0,
+  "cargo_settled_inside_tray": false,
+  "led": "red",
+  "wall_seconds": 12.235000000044238,
+  "events": [
+    {
+      "t_s": 0.0,
+      "vision": "arm_only",
+      "arm": "approach",
+      "mission": "standalone",
+      "led": "red"
+    },
+    {
+      "t_s": 0.6,
+      "vision": "arm_only",
+      "arm": "lower_to_pick",
+      "mission": "standalone",
+      "led": "red"
+    },
+    {
+      "t_s": 2.0,
+      "vision": "arm_only",
+      "arm": "align",
+      "mission": "standalone",
+      "led": "red"
+    },
+    {
+      "t_s": 2.8,
+      "vision": "arm_only",
+      "arm": "close",
+      "mission": "standalone",
+      "led": "red"
+    },
+    {
+      "t_s": 3.7,
+      "vision": "arm_only",
+      "arm": "grip_hold",
+      "mission": "standalone",
+      "led": "red"
+    },
+    {
+      "t_s": 5.0,
+      "vision": "arm_only",
+      "arm": "lift",
+      "mission": "standalone",
+      "led": "red"
+    },
+    {
+      "t_s": 6.6,
+      "vision": "arm_only",
+      "arm": "transfer",
+      "mission": "standalone",
+      "led": "red"
+    },
+    {
+      "t_s": 8.9,
+      "vision": "arm_only",
+      "arm": "lower_to_tray",
+      "mission": "standalone",
+      "led": "red"
+    },
+    {
+      "t_s": 10.5,
+      "vision": "arm_only",
+      "arm": "place_hold",
+      "mission": "standalone",
+      "led": "red"
+    },
+    {
+      "t_s": 11.2,
+      "vision": "arm_only",
+      "arm": "release",
+      "mission": "standalone",
+      "led": "red"
+    },
+    {
+      "t_s": 12.2,
+      "vision": "arm_only",
+      "arm": "retract",
+      "mission": "standalone",
+      "led": "red"
+    },
+    {
+      "t_s": 13.7,
+      "vision": "arm_only",
+      "arm": "settle",
+      "mission": "standalone",
+      "led": "red"
+    },
+    {
+      "t_s": 14.7,
+      "vision": "arm_only",
+      "arm": "failed",
+      "mission": "standalone",
+      "led": "red"
+    }
+  ]
+}

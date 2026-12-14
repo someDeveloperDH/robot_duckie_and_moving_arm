@@ -1,0 +1,16 @@
+# 상대 경로는 이 파일의 위치를 기준으로 읽습니다.
+dataset_dir: datasets
+
+# dataset은 LeRobot 폴더 이름 또는 확장자를 뺀 압축 파일 이름입니다.
+# 새 ACT 모델을 학습하려면 init_from 줄을 삭제합니다.
+act:
+  dataset: data3_10
+  init_from: models/act/data2_10_act_ft_data1_10_act-020000
+
+# 여러 데이터셋을 하나로 합칠 때는 위 act 블록을 이렇게 바꿉니다.
+# act:
+#   dataset: [data1_20, data2_10, data3_10]
+#   name: data_all
+#
+# data1_10 압축과 data1_20 폴더의 내용은 같습니다.
+# data2_20 압축과 data2_10 폴더의 내용도 같습니다.

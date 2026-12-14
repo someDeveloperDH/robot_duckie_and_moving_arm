@@ -11,6 +11,8 @@ env/
 
 # ===== 실행 결과물 (용량이 크고 매번 바뀜) =====
 results/
+/datasets/
+/act_train/runs/
 
 # ===== Isaac Sim / Omniverse 부산물 =====
 *.log

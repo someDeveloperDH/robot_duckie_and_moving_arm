@@ -4,13 +4,28 @@ import json
 from pathlib import Path
 
 import omni.kit.commands
-from pxr import Gf, PhysxSchema, Usd, UsdGeom, UsdPhysics, UsdShade
+from pxr import Gf, PhysxSchema, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade
 
 from scene import box, friction, make_camera, rigid, surface
 
 PROJECT = Path(__file__).resolve().parent
 CUBE = "/World/LoadingStation/Cube"
 CUBE_EDGE = 0.022
+
+
+def inline_arm_visuals(stage, arm):
+    """Replace each CAD visual instance with concrete geometry under its moving link."""
+    visuals = [link.GetChild("visuals") for link in arm.GetChildren()]
+    paths = [prim.GetPath() for prim in visuals if prim and prim.HasAuthoredReferences()]
+    if not paths:
+        return
+    for path in paths:
+        stage.GetPrimAtPath(path).SetInstanceable(False)
+    flattened = stage.Flatten(addSourceFileComment=False)
+    layer = stage.GetRootLayer()
+    for path in paths:
+        if not Sdf.CopySpec(flattened, path, layer, path):
+            raise RuntimeError(f"Could not inline SO-101 geometry at {path}")
 
 
 def read_plan():
@@ -66,7 +81,8 @@ def add_arm(stage, plan):
         raise RuntimeError(f"URDF importer returned an invalid prim {arm_path}")
     arm_xform = UsdGeom.Xformable(arm)
     arm_xform.ClearXformOpOrder()
-    arm_xform.AddTranslateOp(opSuffix="mount").Set(Gf.Vec3d(*plan["base"]))
+    x, _, z = plan["base"]
+    arm_xform.AddTranslateOp(opSuffix="mount").Set(Gf.Vec3d(x, -0.25, z))
     arm_xform.AddRotateZOp(opSuffix="mount").Set(plan["base_yaw_deg"])
     subtree = list(Usd.PrimRange(arm))
     roots = [prim for prim in subtree if prim.HasAPI(UsdPhysics.ArticulationRootAPI)]
@@ -109,12 +125,11 @@ def add_arm(stage, plan):
         if prim.GetName() == "gripper_frame_link":
             stage.RemovePrim(prim.GetPath().AppendChild("visuals"))
             break
+    inline_arm_visuals(stage, arm)
 
-    x, y, height = plan["base"]
-    box(stage, "/World/LoadingStation/ArmMount", (x, y, height / 2), (0.08, 0.075, height), support, stand)
     x, y, z = plan["pick"]
     height = z - CUBE_EDGE / 2
-    box(stage, "/World/LoadingStation/PickStand", (x + 0.067, y, height / 2), (0.273, 0.245, height), support, stand)
+    box(stage, "/World/LoadingStation/PickStand", (x + 0.067, y, height / 2), (0.215, 0.245, height), support, stand)
     cube = rigid(stage, CUBE, (x, y, z + 0.0004), 0.005)
     PhysxSchema.PhysxRigidBodyAPI.Apply(cube).CreateEnableCCDAttr(True)
     box(stage, f"{CUBE}/Geometry", (0, 0, 0), (CUBE_EDGE,) * 3, cube_material, grip)

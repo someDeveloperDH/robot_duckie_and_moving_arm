@@ -1,0 +1,142 @@
+{
+  "mode": "mission",
+  "test_id": "A-01",
+  "initial_xy_yaw": [
+    1.2,
+    -0.46,
+    37.47617956136138
+  ],
+  "status": "failed",
+  "rgb_frames": 482,
+  "camera_source": "software",
+  "received_vision_frames": 482,
+  "dock_error_m_m_deg": [
+    -0.006869001388549734,
+    0.0006074252305552363,
+    0.035334858662870616
+  ],
+  "dock_limits_m_m_deg": [
+    0.045,
+    0.035,
+    6.0
+  ],
+  "dock_within_limits": true,
+  "max_track_center_error_m": 0.009062034737582715,
+  "cargo_settled_inside_tray": false,
+  "led": "red",
+  "wall_seconds": 218.53100000001723,
+  "events": [
+    {
+      "t_s": 0.0,
+      "vision": "follow",
+      "arm": "idle",
+      "mission": "driving",
+      "led": "red"
+    },
+    {
+      "t_s": 10.3,
+      "vision": "approach",
+      "arm": "idle",
+      "mission": "driving",
+      "led": "red"
+    },
+    {
+      "t_s": 11.65,
+      "vision": "confirm_stop",
+      "arm": "idle",
+      "mission": "driving",
+      "led": "red"
+    },
+    {
+      "t_s": 11.7,
+      "vision": "docked",
+      "arm": "idle",
+      "mission": "driving",
+      "led": "red"
+    },
+    {
+      "t_s": 12.05,
+      "vision": "docked",
+      "arm": "idle",
+      "mission": "loading",
+      "led": "green"
+    },
+    {
+      "t_s": 12.1,
+      "vision": "docked",
+      "arm": "approach",
+      "mission": "loading",
+      "led": "green"
+    },
+    {
+      "t_s": 12.7,
+      "vision": "docked",
+      "arm": "lower_to_pick",
+      "mission": "loading",
+      "led": "green"
+    },
+    {
+      "t_s": 14.05,
+      "vision": "docked",
+      "arm": "close",
+      "mission": "loading",
+      "led": "green"
+    },
+    {
+      "t_s": 15.0,
+      "vision": "docked",
+      "arm": "grip_hold",
+      "mission": "loading",
+      "led": "green"
+    },
+    {
+      "t_s": 15.45,
+      "vision": "docked",
+      "arm": "lift",
+      "mission": "loading",
+      "led": "green"
+    },
+    {
+      "t_s": 17.0,
+      "vision": "docked",
+      "arm": "transfer",
+      "mission": "loading",
+      "led": "green"
+    },
+    {
+      "t_s": 19.0,
+      "vision": "docked",
+      "arm": "lower_to_tray",
+      "mission": "loading",
+      "led": "green"
+    },
+    {
+      "t_s": 20.5,
+      "vision": "docked",
+      "arm": "release",
+      "mission": "loading",
+      "led": "green"
+    },
+    {
+      "t_s": 21.35,
+      "vision": "docked",
+      "arm": "retract",
+      "mission": "loading",
+      "led": "green"
+    },
+    {
+      "t_s": 22.85,
+      "vision": "docked",
+      "arm": "settle",
+      "mission": "loading",
+      "led": "green"
+    },
+    {
+      "t_s": 24.05,
+      "vision": "docked",
+      "arm": "failed",
+      "mission": "failed",
+      "led": "red"
+    }
+  ]
+}

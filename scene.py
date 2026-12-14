@@ -5,14 +5,15 @@ import math
 from pxr import Gf, PhysxSchema, Sdf, UsdGeom, UsdLux, UsdPhysics, UsdShade
 
 WORLD = "/World"
+STOP_LINE = f"{WORLD}/Track/StopLine"
 BOT = f"{WORLD}/Duckiebot"
 BODY = f"{BOT}/Chassis"
 CAMERA = f"{BODY}/FrontCamera"
 WHEEL_NAMES = ("left_wheel_joint", "right_wheel_joint")
 RADIUS = 0.034
 TRACK = 0.134
-STOP_X = 3.15
-DOCK_X = 2.92
+STOP_X = 3.21
+DOCK_X = 2.98
 DOCK_LIMITS = (0.045, 0.035, 6.0)  # x/y (m), yaw (deg)
 LINE_WIDTH = 0.038
 TRACK_START = 1.20
@@ -130,14 +131,14 @@ def build_scene(stage):
     line.CreateFaceVertexIndicesAttr([v for i in range(segment_count) for v in (2*i, 2*i+2, 2*i+3, 2*i+1)])
     line.CreateSubdivisionSchemeAttr(UsdGeom.Tokens.none)
     bind(line.GetPrim(), black)
-    box(stage, f"{WORLD}/Track/StopLine", (STOP_X, 0, 0.0016), (0.036, 0.42, 0.001), red)
+    box(stage, STOP_LINE, (STOP_X, 0, 0.0016), (0.036, 0.42, 0.001), red)
     # The dashed outline is a visual dock marker. The evaluation uses DOCK_LIMITS.
     for side in (-1, 1):
         for index in range(6):
-            box(stage, f"{WORLD}/Track/DockSide_{side + 1}_{index}", (2.73 + 0.065 * index, side * 0.125, 0.0012),
+            box(stage, f"{WORLD}/Track/DockSide_{side + 1}_{index}", (DOCK_X - 0.19 + 0.065 * index, side * 0.125, 0.0012),
                 (0.042, 0.007, 0.001), station)
         for index in range(4):
-            box(stage, f"{WORLD}/Track/DockEnd_{side + 1}_{index}", (2.89 + side * 0.185, -0.096 + 0.064 * index, 0.0012),
+            box(stage, f"{WORLD}/Track/DockEnd_{side + 1}_{index}", (DOCK_X - 0.03 + side * 0.185, -0.096 + 0.064 * index, 0.0012),
                 (0.007, 0.038, 0.001), station)
 
     rig = UsdGeom.Xform.Define(stage, BOT)

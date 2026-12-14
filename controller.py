@@ -21,6 +21,7 @@ class LineFollower:
     def __init__(self):
         self.dock_latched = False
         self.stop_frames = 0
+        self.straight_approach_frames = 0
 
     def observe(self, rgb):
         # Look near the robot for lateral centering, leaving the top of the image out.
@@ -50,8 +51,14 @@ class LineFollower:
         if self.dock_latched:
             return 0.0, 0.0, "docked"
         if observation.line_x is None:
+            if red_row is not None and red_row >= 130 and self.straight_approach_frames:
+                self.straight_approach_frames -= 1
+                return 0.032, 0.0, "approach"
+            self.straight_approach_frames = 0
             return 0.0, 0.0, "line_lost"
         error = (observation.line_x - (IMAGE_WIDTH - 1) / 2) / (IMAGE_WIDTH / 2)
+        # The wide stop stripe can fill the near ROI before reaching STOP_ROW.
+        self.straight_approach_frames = 25 if red_row is not None and red_row >= 130 and abs(error) <= 0.04 else 0
         angular = float(np.clip(-1.85 * error, -1.25, 1.25))
         forward = 0.18 / (1.0 + 0.85 * abs(angular))
         if red_row is not None and red_row >= RED_SLOW_ROW:

@@ -10,10 +10,10 @@ from scipy.spatial.transform import Rotation
 
 PROJECT = Path(__file__).resolve().parent
 JOINTS = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll", "gripper")
-BASE = (3.071, -0.165, 0.046)
+BASE = (3.195, -0.15, 0.046)
 BASE_YAW = 90.0
 PICK = (3.275, 0.025, 0.071)
-PLACE = (2.880, 0.0, 0.122)
+PLACE = (2.940, 0.0, 0.122)
 TOOL_CENTER = (-0.0015, 0.0, -0.086)
 
 
@@ -51,9 +51,10 @@ def plan():
 
         def cost(q):
             xyz, rot = fk(q)
-            # Tool +Z points up, jaw closes along its X axis. Keep that axis aligned with the cube.
+            # The square cube permits four equivalent jaw orientations.
+            jaw_yaw = np.arctan2(rot[1, 0], rot[0, 0])
             return np.r_[60 * (xyz - target), 3 * (rot[:, 2] - [0, 0, 1]),
-                         0.20 * rot[1:, 0], 0.008 * (q - previous)]
+                         0.13 * np.sin(4 * jaw_yaw), 0.025 * (q - previous)]
 
         seeds = [previous, [0.0, -0.7, 0.5, 0.7, 0.0], [0, 1.0, 1.2, -0.8, 0]]
         rng = np.random.default_rng(18)
@@ -67,14 +68,16 @@ def plan():
             raise RuntimeError(f"IK {target}: residual {accuracy:.4f} m and {tilt:.2f} degrees")
         return best.x, accuracy, tilt
 
-    above_pick = (PICK[0], PICK[1], PICK[2] + 0.075)
-    above_place = (PLACE[0], PLACE[1], PLACE[2] + 0.055)
+    grasp = (PICK[0], PICK[1], PICK[2] + 0.006)
+    above_pick = (PICK[0], PICK[1], PICK[2] + 0.054)
+    above_place = (PLACE[0], PLACE[1], PLACE[2] + 0.043)
     specs = [(0.0, "ready", above_pick, 0.55), (0.6, "approach", above_pick, 0.55),
-             (2.0, "lower_to_pick", PICK, 0.40), (2.9, "close", PICK, -0.10),
-             (3.35, "grip_hold", PICK, -0.10), (4.9, "lift", above_pick, -0.10),
-             (6.9, "transfer", above_place, -0.10), (8.4, "lower_to_tray", PLACE, -0.10),
-             (9.3, "release", PLACE, 0.57), (10.8, "retract", above_place, 0.57),
-             (12.0, "settle", above_place, 0.57)]
+             (2.0, "lower_to_pick", grasp, 0.50), (2.8, "align", grasp, 0.50),
+             (3.7, "close", grasp, -0.14), (5.0, "grip_hold", grasp, -0.14),
+             (6.6, "lift", above_pick, -0.14), (8.9, "transfer", above_place, -0.14),
+             (10.5, "lower_to_tray", PLACE, -0.14), (11.2, "place_hold", PLACE, -0.14),
+             (12.2, "release", PLACE, 0.57), (13.7, "retract", above_place, 0.57),
+             (14.7, "settle", above_place, 0.57)]
     q = np.zeros(5)
     solved = {}
     points = []

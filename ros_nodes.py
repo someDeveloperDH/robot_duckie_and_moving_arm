@@ -139,13 +139,11 @@ class MissionManager(Node):
 
     def on_loaded(self, msg):
         if self.state == "loading" and self.mission_id == msg.data:
-            self.state = "blue_pending"
-            self.led_future = self.led.call_async(led_request("blue"))
+            self.state = "done"
 
     def on_failed(self, msg):
         if self.state == "loading" and self.mission_id == msg.data:
-            self.state = "red_pending"
-            self.led_future = self.led.call_async(led_request("red"))
+            self.state = "failed"
 
     def tick(self):
         if self.led_future is None or not self.led_future.done():
@@ -154,11 +152,9 @@ class MissionManager(Node):
         result = future.result()
         if not result.results or not result.results[0].successful:
             self.state = "failed"
-        elif self.state == "green_pending":
+        else:
             self.state = "loading"
             self.start_loading.publish(String(data=self.mission_id))
-        else:
-            self.state = "done" if self.state == "blue_pending" else "failed"
 
 
 class ArmDriver(Node):
@@ -184,10 +180,10 @@ class ArmDriver(Node):
         self.states.publish(msg)
 
 
-class ArmWaypoints(Node):
-    def __init__(self, names, waypoints, *, start_immediately=False):
-        super().__init__("so101_waypoints")
-        self.names, self.waypoints = list(names), waypoints
+class ArmLoader(Node):
+    def __init__(self, node_name, names, *, start_immediately):
+        super().__init__(node_name)
+        self.names = list(names)
         self.seconds = 0.0
         self.started = 0.0
         self.mission_id = "arm-only" if start_immediately else None
@@ -199,9 +195,23 @@ class ArmWaypoints(Node):
         self.create_subscription(String, START_LOADING, self.on_start, 10)
 
     def on_start(self, msg):
-        if self.mission_id is None and msg.data:
+        if self.mission_id is None and msg.data and self.phase == "idle":
             self.mission_id = msg.data
             self.started = self.seconds
+
+    def send_target(self, positions):
+        self.commands.publish(JointState(name=self.names, position=list(positions)))
+
+    def finish(self, success):
+        self.end_pending = False
+        self.phase = "loaded" if success else "failed"
+        (self.loaded if success else self.failed).publish(String(data=self.mission_id))
+
+
+class ArmWaypoints(ArmLoader):
+    def __init__(self, names, waypoints, *, start_immediately=False):
+        super().__init__("so101_waypoints", names, start_immediately=start_immediately)
+        self.waypoints = waypoints
 
     def tick(self, seconds):
         self.seconds = seconds
@@ -214,12 +224,56 @@ class ArmWaypoints(Node):
                 u = float(np.clip((elapsed - previous_time) / (stop - previous_time), 0, 1))
                 eased = u * u * (3 - 2 * u)
                 self.phase = name
-                self.commands.publish(JointState(name=self.names, position=list(previous_position + eased * (position - previous_position))))
+                self.send_target(previous_position + eased * (position - previous_position))
                 return
             previous_time, previous_position = stop, position
         self.end_pending = True
 
-    def finish(self, success):
-        self.end_pending = False
-        self.phase = "loaded" if success else "failed"
-        (self.loaded if success else self.failed).publish(String(data=self.mission_id))
+class ArmAct(ArmLoader):
+    def __init__(self, names, client, timeout, *, start_immediately=False):
+        super().__init__("so101_act", names, start_immediately=start_immediately)
+        self.client = client
+        self.timeout = timeout
+        self.error = None
+        self.action_count = 0
+        self.cargo_frames = 0
+        self.last_rgb_time = None
+
+    def tick(self, seconds):
+        self.seconds = seconds
+
+    def observe(self, rgb, positions, cargo_settled, *, jaw_target=None, hold_arm=None):
+        if self.mission_id is None or self.phase in ("loaded", "failed"):
+            return
+        if self.seconds - self.started >= self.timeout - 1e-9:
+            self.fail("ACT timed out before cargo settled in the tray")
+            return
+        if rgb is None:
+            self.phase = "act_waiting_for_wrist"
+            if self.seconds - (self.last_rgb_time if self.last_rgb_time is not None else self.started) >= 3.0:
+                self.fail("Isaac Sim did not deliver wrist RGB frames for 3 simulated seconds")
+            return
+        self.last_rgb_time = self.seconds
+        self.cargo_frames = self.cargo_frames + 1 if cargo_settled else 0
+        if self.cargo_frames >= 8:
+            self.finish(True)
+            return
+        try:
+            target = self.client.predict(rgb, positions)
+        except (RuntimeError, ValueError, OSError) as exc:
+            self.fail(str(exc))
+            return
+        if jaw_target is not None:
+            target[-1] = jaw_target
+            self.client.previous_target[-1] = jaw_target
+        if hold_arm is not None:
+            target[:5] = hold_arm
+            self.client.previous_target[:5] = hold_arm
+        self.phase = "act_running"
+        self.send_target(target)
+        self.action_count += 1
+
+    def fail(self, reason):
+        self.error = reason
+        print("ACT_ERROR", reason, flush=True)
+        self.finish(False)
