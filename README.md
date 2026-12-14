@@ -38,8 +38,8 @@ Isaac Sim에서 Duckiebot이 전방 카메라 영상으로 검은 라인을 따�
 | `/so101/joint_command` | `sensor_msgs/msg/JointState` | 경로점 노드 | SO-101 노드, 관절명과 각도 rad |
 | `/so101/joint_states` | `sensor_msgs/msg/JointState` | SO-101 노드 | 관측 도구, 각도 rad 및 속도 rad/s |
 | `/mission/loaded`, `/mission/failed` | `std_msgs/msg/String` | 경로점 노드 | Mission manager, 실행 ID |
-| `/leader/joint_states` | `sensor_msgs/msg/JointState` | 리더 암 브리지(`leader_serial.py`) | `leader_bridge.py`, 원시 값 0~4095 |
-| `/so101/joint_command` (R4) | `sensor_msgs/msg/JointState` | `leader_bridge.py` | SO-101 노드, 보정식으로 바꾼 rad |
+| `/leader/joint_states` | `sensor_msgs/msg/JointState` | 리더 암 노드(USB 연결 시 `leader_bridge.py --port`가 직접 읽음) | `leader_bridge.py`, 원시 값 0~4095 |
+| `/evaluation/so101/leader_command` | `sensor_msgs/msg/JointState` | `leader_bridge.py` | SO-101 노드(`teleop` 모드에서만 구독), 보정식으로 바꾼 rad |
 
 ### 미션 신호 중복 수신·재실행 방지
 
@@ -190,7 +190,7 @@ USB 연결에는 pyserial과 리더 버스 드라이버가 설치된 LeRobot Pyt
 
 ### 모드 전환
 
-`run.cmd arm`(경로점)과 `run.cmd teleop`(리더 암)은 서로 다른 실행 모드입니다. 한 번에 한 모드만 SO-101에 관절 명령을 보내도록, 모드를 바꿀 때는 이전 Isaac Sim 창을 닫고 새 모드로 다시 실행합니다. 【코드에 다른 전환 방식이 있으면 수정】
+`run.cmd arm`(경로점)과 `run.cmd teleop`(리더 암)은 실행 모드로 나뉩니다. SO-101 노드는 경로점 모드에서는 `/so101/joint_command`만, teleop 모드에서는 `/evaluation/so101/leader_command`만 구독하므로(`ros_nodes.py`) 두 명령이 동시에 팔을 움직이지 않습니다. 모드를 바꿀 때는 이전 Isaac Sim 창을 닫고 새 모드로 다시 실행합니다.
 
 ## 7. Part B-2: 실물 SO-101 ACT
 
