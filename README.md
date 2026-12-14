@@ -72,6 +72,10 @@ Isaac Sim의 물리 및 렌더링 출력은 내장 ROS 2 Bridge를 로드한 프
 
 실행별 `results` 하위 폴더에 상태 전이, 도킹 오차, 시간, 영상 수신 수, 바퀴·관절·큐브 위치를 저장합니다. `--output`으로 실행 결과의 새 폴더를 지정할 수 있습니다.
 
+## R3 단독 시험 (Isaac Sim 6.0)
+
+SO-101 경로점 Pick-and-Place를 따로 시험한 장면, 노드, 시험 기록(B-01~06)은 [`r3_so101_sim/`](r3_so101_sim/README.md)에 있습니다. 이 장면은 통합 장면과 Isaac Sim 버전, 배치, 토픽 이름이 다릅니다.
+
 ## 출처
 
 - [TheRobotStudio 공식 SO-101 시뮬레이션 모델](https://github.com/TheRobotStudio/SO-ARM100/tree/main/Simulation/SO101). `so101/`에 URDF, STL, 라이선스를 함께 저장했습니다.

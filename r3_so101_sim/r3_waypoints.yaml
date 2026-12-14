@@ -1,0 +1,22 @@
+# R3 경로점 (관절 공간, 단위 rad) - 2026-12-12 Isaac Sim 에서 r3.go/move/seq 로 맞춘 값
+# 순서: [shoulder_pan, shoulder_lift, elbow_flex, wrist_flex, wrist_roll, gripper]
+# 그리퍼: 1.4 = 열림(약 80°), -0.175 = 닫힘 명령(큐브에 닿아 멈추며 쥠, gripper Max Force 2.0 N·m)
+# 큐브(고정 위치) = (0.22, 0.0, 0.0125) m. 놓는 위치 = shoulder_pan 1.0 rad 돌린 같은 자세 (실측 약 (0.150, -0.168, 0.0125) m, pan + = 위에서 보면 시계 방향)
+#
+# duration: 이 경로점까지 최소 이동 시간(초). 속도 제한(max_joint_vel)을 넘으면 자동으로 늘어남
+# hold:     도착 후 그 자세로 기다리는 시간(초)
+
+max_joint_vel: 0.8      # rad/s (관절 속도 제한)
+min_segment_time: 0.5   # s
+
+waypoints:
+  - {name: home,      q: [0.00, -0.300, 0.300, 1.200, 0.0,  1.400], duration: 2.0, hold: 0.5}  # 큐브 위 높은 곳
+  - {name: pre_grasp, q: [0.00, -0.300, 0.420, 1.410, 0.0,  1.400], duration: 1.5, hold: 0.5}  # 그리퍼 끝 큐브 위 약 5 cm
+  - {name: grasp,     q: [0.00, -0.025, 0.505, 1.200, 0.0,  1.400], duration: 2.0, hold: 0.5}  # 손가락 사이에 큐브
+  - {name: close,     q: [0.00, -0.025, 0.505, 1.200, 0.0, -0.175], duration: 1.0, hold: 0.7}  # 그리퍼만 닫기
+  - {name: lift,      q: [0.00, -0.300, 0.420, 1.410, 0.0, -0.175], duration: 2.0, hold: 0.3}  # 들어올리기
+  - {name: pre_place, q: [1.00, -0.300, 0.420, 1.410, 0.0, -0.175], duration: 3.5, hold: 0.3}  # 놓을 곳 위 (pan 회전, 낙하 방지로 천천히)
+  - {name: place,     q: [1.00, -0.025, 0.505, 1.200, 0.0, -0.175], duration: 2.0, hold: 0.5}  # 내려놓기
+  - {name: release,   q: [1.00, -0.025, 0.505, 1.200, 0.0,  1.400], duration: 1.0, hold: 0.7}  # 그리퍼만 열기
+  - {name: retreat,   q: [1.00, -0.300, 0.420, 1.410, 0.0,  1.400], duration: 1.5, hold: 0.3}  # 위로 빠지기
+  - {name: home_end,  q: [0.00, -0.300, 0.300, 1.200, 0.0,  1.400], duration: 2.0, hold: 0.5}
