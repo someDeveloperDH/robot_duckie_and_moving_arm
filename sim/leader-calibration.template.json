@@ -1,0 +1,8 @@
+{
+  "shoulder_pan": {"source": "shoulder_pan", "rad_per_unit": null, "zero_rad": null},
+  "shoulder_lift": {"source": "shoulder_lift", "rad_per_unit": null, "zero_rad": null},
+  "elbow_flex": {"source": "elbow_flex", "rad_per_unit": null, "zero_rad": null},
+  "wrist_flex": {"source": "wrist_flex", "rad_per_unit": null, "zero_rad": null},
+  "wrist_roll": {"source": "wrist_roll", "rad_per_unit": null, "zero_rad": null},
+  "gripper": {"source": "gripper", "rad_per_unit": null, "zero_rad": null}
+}

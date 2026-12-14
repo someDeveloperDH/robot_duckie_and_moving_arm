@@ -77,3 +77,76 @@ Isaac Sim의 물리 및 렌더링 출력은 내장 ROS 2 Bridge를 로드한 프
 - [TheRobotStudio 공식 SO-101 시뮬레이션 모델](https://github.com/TheRobotStudio/SO-ARM100/tree/main/Simulation/SO101). `so101/`에 URDF, STL, 라이선스를 함께 저장했습니다.
 - [Isaac Sim 5.1 Python 실행 환경](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/python_scripting/manual_standalone_python.html)
 - [Isaac Sim 5.1 URDF importer](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/importer_exporter/import_urdf.html)
+
+## 시연 명령 R1~R4 및 R6
+
+Windows에서 Isaac Sim 5.1.0을 준비합니다. 기본 설치 경로는 C:\isaacsim입니다. 먼저 PowerShell에서 README가 있는 저장소 루트로 이동한 뒤 다음을 실행합니다.
+
+```powershell
+Set-Location .\sim
+powershell -NoProfile -ExecutionPolicy Bypass -File .\prepare-scenes.ps1
+$env:ROS_DOMAIN_ID = '61'
+```
+
+각 GUI 명령으로 창을 열고 화면 녹화를 시작한 뒤 **▶ Play**를 누릅니다. 다음 시험 전에 이전 Isaac Sim 창을 닫습니다.
+
+### R1 · Duckiebot 모델과 ROS 2 인터페이스
+
+```powershell
+.\run.cmd r1 --gui --wait-for-play --camera-source software --seconds 8
+```
+
+LED 서비스의 빨강·초록·파랑 응답, 좌우 바퀴 독립 제어, 전진·회전·정지, RGB 카메라 토픽 수신을 보여줍니다.
+
+### R2 · 라인 추종과 도킹
+
+```powershell
+.\run.cmd drive --gui --wait-for-play --start A-01 --camera-source software --seconds 20
+```
+
+R1과 R2를 같은 창에서 이어 찍으려면 아래 명령을 사용합니다. 첫 8초에 R1을 수행하고 기준 출발 자세로 복귀한 뒤 R2를 시작합니다.
+
+```powershell
+.\run.cmd drive --gui --wait-for-play --r1-first --start A-01 --camera-source software --seconds 30
+```
+
+### R3 · SO-101 경로점 Pick-and-Place
+
+```powershell
+$env:PYTHONIOENCODING = 'utf-8'
+.\run.cmd arm --gui --wait-for-play --scene .\Duckiebot_SO101_GraspGrip.usd --plan .\waypoints-arm-success.json --cube-yaw 45 --grip-drive firm --camera-source software --seconds 18 --grasp-probe
+```
+
+터미널의 준비·접근·파지·들어올리기·이동·놓기, 3차 보간 로그와 ROS 2 명령·실측 상태 메시지를 화면과 함께 촬영합니다. 큐브가 안착하면 R3_RESULT LOADED가 출력됩니다.
+
+### R4 · 실물 리더 암 원격조작
+
+첫 PowerShell에서 다음을 실행합니다.
+
+```powershell
+.\run.cmd teleop --gui --wait-for-play --wait-for-leader 45 --camera-source software --seconds 60
+```
+
+두 번째 PowerShell에서도 sim 폴더로 이동하고 같은 ROS_DOMAIN_ID를 지정합니다. 실측 보정값을 넣은 leader-calibration.json과 실제 USB 리더 포트를 사용합니다. COM3은 예시입니다.
+
+```powershell
+$env:ROS_DOMAIN_ID = '61'
+[System.IO.Ports.SerialPort]::GetPortNames()
+.\run.cmd leader .\leader-calibration.json --port COM3
+```
+
+USB 연결에는 pyserial과 리더 버스 드라이버가 설치된 LeRobot Python이 필요합니다. 필요하면 LEROBOT_PYTHON에 실행 파일을 지정합니다. /leader/joint_states를 발행하는 별도 ROS 2 노드가 있다면 --port COM3을 생략합니다. 보정값의 파일 구조는 sim/leader-calibration.template.json을 참고합니다.
+
+장비 없이 화면과 로그를 리허설하려면 아래 명령을 사용합니다. SYNTHETIC 표시가 있는 실행은 장비 연결 검증과 구분합니다.
+
+```powershell
+.\run.cmd teleop --gui --wait-for-play --wait-for-leader 10 --r4-rehearsal --camera-source software --seconds 20
+```
+
+### R6 · 주행과 경로점 적재 통합 미션
+
+```powershell
+.\run.cmd view --scene .\Duckiebot_SO101_GraspGrip.usd --plan .\waypoints-level-transfer.json --cube-yaw 45 --grip-drive firm --dock-visual-check --camera-source software --seconds 38 --grasp-probe
+```
+
+Play 한 번으로 출발, 라인 추종과 도킹, 초록 LED와 도착 신호, 경로점 적재, 완료 신호와 파란 LED까지 진행합니다.

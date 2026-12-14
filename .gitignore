@@ -42,3 +42,8 @@ desktop.ini
 *.tmp
 *.bak
 *.swp
+
+# Demo scenes reconstructed from the tracked root scene.
+/sim/Duckiebot_SO101.usd
+/sim/Duckiebot_SO101_GraspGrip.usd
+/sim/leader-calibration.json
